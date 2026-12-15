@@ -1,0 +1,19 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local data and generated outputs
+*.json.gz
+*.json
+*.jar
+results*/
+merging_stats.txt
+
+# Local regression material and private documentation
+benchmarks/
+tests/
+private/
+
+# Compiled Java classes
+build/
