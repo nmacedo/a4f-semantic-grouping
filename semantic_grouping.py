@@ -30,7 +30,7 @@ def parseArgs():
 
     parser.add_argument("-o", "--output", help="Output folder path (default=results)", default="results")
     parser.add_argument("-s", "--scope", help="Scope for equivalence tests (default=3)", default=3, type=alloy_bound)
-    parser.add_argument("--bitwidth", help="Integer bitwidth (default=3)", default=3, type=alloy_bound)
+    parser.add_argument("--bitwidth", help="Integer bitwidth (default=4)", default=4, type=alloy_bound)
     parser.add_argument("--maxseq", help="Maximum seq length (default=3)", default=3, type=alloy_bound)
     parser.add_argument("--max-steps", help="Maximum temporal trace length (default=10)", default=10, type=alloy_bound)
     parser.add_argument("--dataset", help="Requirements dataset defining challenge order (default=dataset.json)", default="dataset.json")
@@ -119,7 +119,7 @@ def assumptions_from_previous_results(model_id, previous_requirements, output, s
         if any(result.get(key) != value for key, value in expected.items()):
             raise ValueError(f"Result metadata does not match prerequisite {model_id} - {pred} at scope {scope}")
 
-        correct_groups = [group for group in result["groups_pres"] if group["correct"]]
+        correct_groups = [group for group in result["assumption_groups"] if group["correct"]]
         if not correct_groups:
             raise ValueError(f"No oracle-correct assumption group in prerequisite result {result_path}")
 
@@ -131,7 +131,7 @@ def assumptions_from_previous_results(model_id, previous_requirements, output, s
                 "Later grouping under assumptions depends on this choice."
             )
 
-        bare_groups = {group["id"]: group for group in result["groups_bare"]}
+        bare_groups = {group["id"]: group for group in result["semantic_groups"]}
         group_id = correct_groups[0]["groups"][0]
         assumptions.append(bare_groups[group_id]["elems"][0]["code"])
 
@@ -148,7 +148,7 @@ def main():
 
     if not args.dry_run:
         with open(stats_file(args.output), "w") as fp:
-            fp.write("model\tcmd\tentries\tskipped\tassumes\tsemantic\tsyntactic\tscope\tbitwidth\tmaxseq\tmax_steps\tduration\n")
+            fp.write("model\tcmd\tentries\tskipped\tsyntactic\tsemantic\tassumes\tscope\tbitwidth\tmaxseq\tmax_steps\tduration\n")
 
     with open(args.dataset, "r", encoding="utf-8") as file:
         dataset = json.load(file)
@@ -540,15 +540,15 @@ class Challenge():
         json_dict["entry_count"] = grouped
         # parse errors, predicates using helper predicates/functions, or missing predicate
         json_dict["skipped_count"] = len(self.models) - grouped
-        json_dict["assumes_count"] = len(self.groups_pres)
-        json_dict["semantic_count"] = len(self.groups_bare)
         json_dict["syntactic_count"] = sum(len({x.syntactic_key for x in group.entries}) for group in self.groups_bare.values())
+        json_dict["semantic_count"] = len(self.groups_bare)
+        json_dict["assumes_count"] = len(self.groups_pres)
         json_dict["scope"] = self.scope
         json_dict["bitwidth"] = self.bitwidth
         json_dict["maxseq"] = self.maxseq
         json_dict["max_steps"] = self.max_steps
-        grps = json_dict.setdefault("groups_bare",[])
-        pres = json_dict.setdefault("groups_pres",[])
+        grps = json_dict.setdefault("semantic_groups",[])
+        pres = json_dict.setdefault("assumption_groups",[])
         
         for group in sorted(self.groups_bare.values(), key=lambda x: -len(x.entries)):
             syntactic_variants = []
@@ -570,8 +570,8 @@ class Challenge():
         with open(stats_file(output), 'a') as fp:
             fp.write(
                 f'{json_dict["original"]}\t{json_dict["cmd"]}\t{json_dict["entry_count"]}\t'
-                f'{json_dict["skipped_count"]}\t{json_dict["assumes_count"]}\t{json_dict["semantic_count"]}\t'
-                f'{json_dict["syntactic_count"]}\t{json_dict["scope"]}\t{json_dict["bitwidth"]}\t'
+                f'{json_dict["skipped_count"]}\t{json_dict["syntactic_count"]}\t{json_dict["semantic_count"]}\t'
+                f'{json_dict["assumes_count"]}\t{json_dict["scope"]}\t{json_dict["bitwidth"]}\t'
                 f'{json_dict["maxseq"]}\t{json_dict["max_steps"]}\t{duration}\n'
             )
 

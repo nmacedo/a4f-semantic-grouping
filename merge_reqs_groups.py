@@ -12,8 +12,8 @@ def parseArgs():
     parser.add_argument("-t", "--threshold", help="Group entry quantity filtering threshold (default=2)", default=2, type=int)
     parser.add_argument("-a", "--assumptions", help="Use semantic groups with assumptions (default=False)", default=False, action="store_true")
     parser.add_argument("-s", "--scope", help="Scope for equivalence tests (default=3)", default=3, type=int)
-    parser.add_argument("-f", "--forcestatic", help="Force translation of temporal predicates into static (default=False)", default=False, action="store_true")
-    parser.add_argument("-j", "--jar", help="AlloyTools jar path")
+    parser.add_argument("-f", "--forcestatic", help="Exclude temporal groups (default=False)", default=False, action="store_true")
+    parser.add_argument("-j", "--jar", help="AlloyTools JAR path (required with --forcestatic)")
 
     return parser.parse_args()
 
@@ -48,10 +48,10 @@ def main():
                 print(f"Couldn't find file for {model['id']} - {req['pred']}, skipping")
                 empties.append(req)
                 continue
-            raw_groups = groups[gkey]["groups_bare"]
+            raw_groups = groups[gkey]["semantic_groups"]
 
             if args.assumptions:
-                for group in groups[gkey]["groups_pres"]:
+                for group in groups[gkey]["assumption_groups"]:
                     group["elems"] = [
                         x
                         for g in group["groups"]
@@ -71,7 +71,7 @@ def main():
                         for entry_group in raw_groups
                         if entry_group["id"] == g
                     )
-                raw_groups = groups[gkey]["groups_pres"]
+                raw_groups = groups[gkey]["assumption_groups"]
 
             if args.forcestatic:
                 temporal_groups = [group for group in raw_groups if group["temporal"]]

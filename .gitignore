@@ -8,6 +8,7 @@ __pycache__/
 *.json
 *.jar
 results*/
+*release*/
 merging_stats.txt
 
 # Local regression material and private documentation
